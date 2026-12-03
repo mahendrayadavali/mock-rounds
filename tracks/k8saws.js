@@ -157,5 +157,68 @@ Q("Your service runs in one region across three zones. Is that enough?",[
 "Decide from business impact and regulation, not by default::business|regulat|tier|requirement",
 "Multi-region adds data consistency, cost and operational complexity::consisten|complex|cost|replicat"],
 "Multi-AZ handles the most likely failures and is enough for many services. It does not cover a regional event or a dependency on regional control planes. Whether to go multi-region depends on business impact and regulation, because it brings data replication, consistency and operational complexity that must be paid for and practiced.",
-"What is the hardest part of active-active across regions?")])
+"What is the hardest part of active-active across regions?")]),
+T("nodes",0,"Node NotReady and disk pressure",[
+Q("A node shows NotReady. How do you troubleshoot it?",[
+"kubectl describe node: conditions, events, last heartbeat::describe node|condition|heartbeat|event",
+"Check the kubelet: service status and logs on the node::kubelet|journalctl|systemctl",
+"Check container runtime, CNI plugin and network path to the API server::runtime|containerd|cni|network|api server",
+"Check resource pressure, certificates and the instance itself; cordon and drain or replace::pressure|certificate|cordon|drain|replace"],
+"NotReady means the control plane stopped getting healthy status from the kubelet. I describe the node for conditions and events, then go to the node: is the kubelet running, and what do its logs say? Usual causes are a stopped kubelet or container runtime, a broken CNI plugin, lost connectivity to the API server, exhausted disk or memory, or expired certificates. On cloud I often cordon, drain and replace it.",
+"Several nodes go NotReady at the same moment. What does that suggest?"),
+Q("A node reports DiskPressure and pods are being evicted. What do you do?",[
+"Kubelet eviction thresholds on nodefs and imagefs trigger it::evict|threshold|nodefs|imagefs",
+"Find what uses the disk: images, container logs, emptyDir volumes, writable layers::image|log|emptydir|du|df",
+"Free space: prune unused images, rotate logs, remove the offending pod::prune|rotat|garbage|clean",
+"Prevent: ephemeral-storage requests and limits, log rotation, bigger disks, alerts::ephemeral|limit|alert|bigger|prevent"],
+"The kubelet sets DiskPressure when free space or inodes drop below its eviction thresholds, then evicts pods to recover. On the node I check df and find the consumer: unused images, unrotated container logs, or a pod writing heavily to emptyDir or its own filesystem. I free space and fix that workload. To prevent a repeat I set ephemeral-storage limits, enforce log rotation and alert on disk usage.",
+"df shows free space but the node still has DiskPressure. What else could be exhausted?")]),
+
+T("containererr",0,"Container create and run errors",[
+Q("What is the difference between CreateContainerConfigError and CreateContainerError, and how do you fix each?",[
+"CreateContainerConfigError: a referenced ConfigMap or Secret, or a key in it, is missing::configmap|secret|missing|key",
+"CreateContainerError: the runtime could not create the container::runtime|could not create|cannot create",
+"Causes of the latter: bad command or entrypoint, volume mount problems, name conflict::command|entrypoint|mount|volume|conflict",
+"kubectl describe pod events give the exact reason::describe|event"],
+"CreateContainerConfigError happens before the runtime is involved: the kubelet cannot assemble the container's configuration, almost always because a ConfigMap, Secret or key the pod references does not exist in that namespace. CreateContainerError means the runtime tried and failed, for example a missing entrypoint, a bad volume mount or a leftover container with the same name. The pod's events state the exact reason.",
+"The Secret exists but the pod still reports CreateContainerConfigError. What do you check?"),
+Q("A pod is stuck with RunContainerError. What does it mean, and how do you debug it?",[
+"The container was created but failed to start::created|failed to start|start",
+"Common causes: executable not found or not permitted, wrong command or args::not found|permission|executable|command|args",
+"Also mounts over needed paths, read-only filesystem, security context or missing capabilities::mount|read-only|security context|capabilit|user",
+"Read describe events for the runtime message; run the image locally or with an overridden command::describe|event|locally|override|debug"],
+"RunContainerError means the container was created but the runtime could not start its process. Typical reasons are a command that does not exist in the image, a file without execute permission, a volume mounted over the directory holding the binary, or a security context that blocks what the process needs. The events show the runtime's message, and I reproduce it by running the image with the same command.",
+"How do you inspect an image that has no shell?")]),
+
+T("imagepull",0,"ImagePullBackOff",[
+Q("A pod is in ImagePullBackOff. Walk me through the causes and fixes.",[
+"ErrImagePull first, then back-off between retries::errimagepull|back-off|backoff|retry",
+"Wrong image name or tag, or the image does not exist::name|tag|not exist|typo",
+"Authentication: missing or wrong imagePullSecrets, or node role lacks registry access::imagepullsecret|auth|credential|unauthorized|role",
+"Network or registry: DNS, egress, proxy, rate limits; describe pod shows which::network|dns|rate limit|proxy|describe"],
+"The kubelet failed to pull the image and is retrying with increasing delay. The events from describe tell me which kind of failure: not found means a wrong name or tag, unauthorized means missing or incorrect pull credentials, and a timeout points to network, DNS or a registry problem. Registry rate limits also show up here. I fix the cause and the next retry succeeds.",
+"The image pulls on one node but not on another. Why might that be?"),
+Q("How do you make image pulls reliable and safe across many clusters?",[
+"Internal registry or pull-through cache to avoid public rate limits and outages::internal registry|cache|mirror|rate limit",
+"Pin by digest or immutable tags; avoid latest::digest|immutable|latest",
+"Node-level registry access through cloud identity, not secrets copied everywhere::identity|node role|irsa|instance",
+"Admission policy for allowed registries; pre-pull large images::admission|allowed|policy|pre-pull|prepull"],
+"I put a private registry or pull-through cache in front of public registries, so rate limits and outages elsewhere do not break deployments. Images are referenced by immutable tag or digest, never latest. Nodes authenticate to the registry with their cloud identity. An admission policy allows only approved registries, and very large images are pre-pulled to keep scale-up fast.",
+"What breaks when teams deploy with the latest tag?")]),
+
+T("oom",0,"OOMKilled",[
+Q("A container keeps getting OOMKilled. How do you diagnose and fix it?",[
+"Confirm: last state OOMKilled, exit code 137::137|oomkilled|last state",
+"The container exceeded its memory limit; compare usage with the limit over time::limit|usage|metric|working set",
+"Decide: limit too low for normal load, or a leak or spike in the application::leak|too low|spike|growth",
+"Fix: right-size the limit, fix the leak, tune runtime heap settings; consider VPA recommendations::right-siz|heap|vpa|raise|tune"],
+"I confirm it in describe: last state OOMKilled with exit code 137. That means the kernel killed the process for exceeding the container's memory limit. Memory graphs tell me which case it is. A flat usage level just above the limit means the limit is too low. Steady growth until death means a leak. I right-size the limit or fix the application, and check runtime heap settings.",
+"Memory usage looks well below the limit on the dashboard, yet it is OOMKilled. How?"),
+Q("What is the difference between a container OOM kill and a node running out of memory?",[
+"Container OOM: the cgroup limit is hit; only that container is killed and restarted::cgroup|container limit|restart",
+"Node memory pressure: the kubelet evicts pods, starting with those over their requests::evict|memory pressure|kubelet",
+"QoS order: BestEffort first, then Burstable, Guaranteed last::qos|besteffort|burstable|guaranteed",
+"Prevent node OOM with accurate requests and system and kube reserved memory::request|reserved|overcommit"],
+"A container OOM kill is local: the container crossed its own limit and the kernel kills it, then it restarts. Node memory pressure is wider: total usage is too high, so the kubelet evicts whole pods, and if it is too slow the kernel kills processes by priority. BestEffort pods go first and Guaranteed last. Accurate requests and reserved memory for system daemons prevent it.",
+"Why can a pod be evicted even though it never exceeded its own limit?")])
 ]);
