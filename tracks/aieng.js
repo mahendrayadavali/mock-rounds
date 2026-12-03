@@ -204,5 +204,84 @@ Q("How do you evaluate ranking quality?",[
 "MRR: how high the first relevant result appears::mrr|reciprocal rank",
 "nDCG: graded relevance with position discount; needs labeled judgments::ndcg|graded|label|judgment"],
 "I choose metrics by what the consumer needs. Recall at k tells me whether the right passage reached the model at all. Precision at k shows how much noise came with it. MRR rewards putting the first relevant result near the top, and nDCG handles graded relevance with a position discount. All of them need labeled query and document pairs.",
-"Where do you get relevance labels for a new system?")])
+"Where do you get relevance labels for a new system?")]),
+T("ragbasics",0,"RAG fundamentals",[
+Q("What is RAG, and why do we need an LLM if the vector database already holds the relevant documents?",[
+"RAG retrieves relevant passages and gives them to the model as context::retriev|context|passage",
+"The vector database only finds text; it does not answer the question::only finds|search|does not answer|return chunks",
+"The LLM reads, combines and reasons over passages and writes a direct answer::synthes|combin|reason|answer",
+"Benefits: fresh and private knowledge, citations, fewer hallucinations::fresh|private|citation|hallucinat"],
+"RAG retrieves passages relevant to a question and supplies them to the model as context. The vector database is a search engine: it returns chunks that look similar to the query, which the user would still have to read. The LLM turns those chunks into a direct answer, combining several sources and adapting to the exact question. Retrieval supplies knowledge and the model supplies language and reasoning.",
+"When is plain search without an LLM the better product?"),
+Q("Walk through the stages of a RAG pipeline, from a document to an answer.",[
+"Ingest: parse, chunk, embed and index documents with metadata::ingest|chunk|embed|index",
+"Query: embed the question and retrieve the top k, often hybrid with reranking::top k|top-k|retriev|rerank|hybrid",
+"Prompt: combine instructions, retrieved context and the question::prompt|instruction|context",
+"Generate with citations; evaluate and monitor each stage::citation|evaluat|monitor"],
+"Offline, documents are parsed, split into chunks, embedded and stored in an index with metadata such as source and permissions. At query time the question is embedded, the top matching chunks are retrieved, often with keyword search and a reranker, and placed in a prompt with instructions. The model answers from that context with citations. Each stage is evaluated separately.",
+"Which stage usually limits answer quality, and how do you find out?")]),
+
+T("prompttech",1,"Prompting techniques",[
+Q("Explain the main prompting techniques and when you use each.",[
+"Zero-shot with clear instructions; few-shot with examples for format and edge cases::zero-shot|few-shot|example",
+"Chain of thought or step-by-step reasoning for complex problems::chain of thought|step by step|step-by-step|reason",
+"Role and context setting, with delimiters or tags around data::role|delimiter|tag|context",
+"Prompt chaining, self-check or structured output for reliability::chain|self-check|structured|json"],
+"Zero-shot is a clear instruction with no examples and is enough for simple tasks. Few-shot adds examples to fix format and show edge cases. Asking the model to reason step by step helps on multi-step problems. Giving a role and context, and wrapping data in tags, reduces confusion. For harder workflows I chain prompts or require structured output.",
+"When can few-shot examples make results worse?"),
+Q("An LLM feature gives mediocre answers. How do you improve response quality?",[
+"Look at failures first and group them by cause::failure|group|cause|error analysis",
+"Fix the prompt: clearer task, context, examples, output format::prompt|clear|example|format",
+"Fix the inputs: better retrieval or missing context::retriev|context|input",
+"Then model choice, chaining or fine-tuning; measure every change on an eval set::model|fine-tun|eval|measure"],
+"I read a sample of bad outputs and group them by cause before changing anything. Most fixes are in the prompt: a clearer task, the missing context, a few examples and an explicit output format. If the model lacked information, I improve retrieval. Only then do I consider a stronger model, splitting the task or fine-tuning. Every change is checked against an evaluation set.",
+"How do you know a prompt change did not break cases that used to work?")]),
+
+T("genaiapp",3,"Enterprise GenAI application design",[
+Q("How would you design an enterprise GenAI application using LangChain, embeddings and a vector database?",[
+"Ingestion pipeline: loaders, chunking, embeddings, vector store with metadata and access control::loader|chunk|embed|vector|metadata|access",
+"Query chain: retriever, prompt template, LLM, output parser; memory for conversations::retriever|prompt template|chain|parser|memory",
+"Enterprise needs: authentication, permission-filtered retrieval, PII handling, audit logs::auth|permission|pii|audit",
+"Production needs: evaluation, tracing, caching, fallbacks, cost control::eval|trac|cach|fallback|cost"],
+"I split it into ingestion and query. Ingestion loads documents, chunks them, creates embeddings and stores them in a vector database with source and permission metadata. The query path is a chain: a retriever filtered by the user's permissions, a prompt template, the LLM and an output parser, with conversation memory. Around that sit authentication, PII controls, audit logs, tracing, evaluation and cost limits.",
+"What are the drawbacks of building on a framework such as LangChain?"),
+Q("How do you take a GenAI proof of concept to production in an enterprise?",[
+"Define success metrics and build an evaluation set from real cases::metric|eval|real",
+"Harden: error handling, timeouts, rate limits, monitoring, security review::error|timeout|rate limit|monitor|security",
+"Governance: data classification, model approval, human oversight::governance|classif|approv|human",
+"Roll out gradually with feedback loops and cost tracking::gradual|pilot|feedback|cost"],
+"A proof of concept shows it can work once. Production needs it to work reliably and safely. I define success metrics and an evaluation set from real cases, add error handling, timeouts, monitoring and a security review, and pass data and model governance. Rollout is gradual, starting with a pilot group, with user feedback and cost tracked from the first day.",
+"The demo impressed leadership but accuracy on real data is 70 percent. What do you tell them?")]),
+
+T("mldeploy",3,"Deploying models on Docker and Kubernetes",[
+Q("How do you containerize an ML application and deploy it on Kubernetes?",[
+"Dockerfile: slim base, pinned dependencies, model baked in or pulled at start::dockerfile|slim|pin|model",
+"Serve through an API (FastAPI or a model server) with health and readiness endpoints::fastapi|api|health|readiness|model server",
+"Deployment with resource requests and limits, GPU node selection if needed::deployment|request|limit|gpu",
+"Service and ingress, config and secrets, rolling updates::service|ingress|configmap|secret|rolling"],
+"I package the inference code behind an API such as FastAPI or a model server, in an image with pinned dependencies. Large models are pulled from storage at startup. On Kubernetes it runs as a Deployment with resource requests and limits, GPU node selectors where needed, and a readiness probe that passes only after the model has loaded. A Service and ingress expose it.",
+"The model takes three minutes to load. How does that change your probes and rollout?"),
+Q("How do you scale inference pods?",[
+"Horizontal Pod Autoscaler on a meaningful metric: requests, queue depth, GPU utilization::hpa|autoscal|queue|gpu util|requests",
+"CPU percentage is a poor signal for GPU inference; use custom metrics or KEDA::custom metric|keda|cpu",
+"Node autoscaling for capacity; plan for slow GPU node startup::node|karpenter|cluster autoscaler|startup",
+"Efficiency: batching, right-sizing, warm replicas, scale to zero for rare models::batch|right-siz|warm|scale to zero"],
+"Inference pods scale horizontally, but on the right signal. For GPU serving, CPU utilization says little, so I scale on requests in flight, queue depth or GPU utilization through custom metrics or KEDA. The cluster must add nodes too, and GPU nodes start slowly, so I keep warm replicas for latency-sensitive models. Request batching raises throughput per pod.",
+"How do you handle a traffic spike that arrives faster than new GPU nodes can start?")]),
+
+T("project",3,"Your project deep dive",[
+Q("Explain your most recent AI or GenAI project, including the architecture and your own contribution.",[
+"Business problem and why it mattered, in one or two sentences::problem|business|why",
+"Architecture end to end: data, model, serving, integration::architecture|data|model|serving",
+"Your individual contribution and key decisions (say I, not we)::i |my |decision|contribut",
+"Result with a number, plus challenges and what you would change::result|challenge|metric|learn"],
+"Structure it in four parts. Start with the business problem. Describe the architecture end to end in a few sentences. Then be specific about what you did yourself and the two or three decisions you made, with the trade-offs. Finish with a measured result, the hardest challenge and what you would do differently. Claim only what you built, because every statement invites a follow-up.",
+"What was the hardest technical trade-off in that project?"),
+Q("An interviewer drills into a part of your project that a teammate built. How do you answer?",[
+"Be honest about what you did and did not build::honest|did not|teammate",
+"Explain what you understand of it and how it connected to your part::understand|connect|interface",
+"Reason aloud about how you would approach it::reason|approach|would",
+"Never bluff; bring the discussion back to your own contribution::bluff|own contribution|redirect"],
+"I say plainly that a teammate owned that part, then explain what I know about how it worked and how it connected to mine. If asked to go deeper, I reason about how I would design it and say that I am reasoning, not recalling. Bluffing is easy to spot and costs more than the gap. Then I offer more depth on what I built.",
+"Your resume lists a tool you only used briefly. How do you handle questions on it?")])
 ]);
