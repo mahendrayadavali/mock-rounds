@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tech Interview Mock Rounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow column. Track picker, tabs, topic cards grouped by area, then a full-width question runner. */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#101b27; --muted:#58677a; --line:#d8dee6;
+  --accent:#0b6e8a; --accent-ink:#ffffff; --accent-soft:#e1f1f6;
+  --good:#1a7f4b; --warn:#9a5b00; --bad:#b3261e;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c141c; --panel:#131e29; --ink:#e6edf3; --muted:#92a1b3; --line:#243242;
+    --accent:#4cc3e0; --accent-ink:#04212a; --accent-soft:#12303b;
+    --good:#4cc98a; --warn:#e5a64a; --bad:#f0857d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c141c; --panel:#131e29; --ink:#e6edf3; --muted:#92a1b3; --line:#243242;
+  --accent:#4cc3e0; --accent-ink:#04212a; --accent-soft:#12303b;
+  --good:#4cc98a; --warn:#e5a64a; --bad:#f0857d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:600;text-wrap:balance}
+h2{text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.trackbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.trackbar label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.trackbar select{flex:1;min-width:200px;max-width:420px;font-weight:500}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;font-weight:500;color:var(--muted);white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.grp{margin:0 0 22px}
+.grp h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:76px}
+.card:hover{border-color:var(--accent)}
+.card .nm{font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--muted);display:inline-block;flex:none}
+.dot.good{background:var(--good);border-color:var(--good)}
+.dot.mid{background:linear-gradient(90deg,var(--warn) 50%,transparent 50%);border-color:var(--warn)}
+.dot.bad{border-color:var(--bad);background:var(--bad);border-radius:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel + .panel{margin-top:12px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.link{border:0;background:none;color:var(--muted);padding:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.qhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:10px}
+.qhead .grow{flex:1;min-width:140px}
+.q{font-size:20px;line-height:1.35;margin:0 0 12px;font-weight:600}
+.timerrow{display:flex;gap:10px;align-items:baseline;margin-bottom:12px;font-size:14px}
+.timer{font-size:20px;font-weight:500}
+.over{color:var(--warn)}
+label.lbl{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+textarea{width:100%;min-height:150px;resize:vertical;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.kp label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;min-height:44px}
+.kp input{margin-top:4px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.tag{font-size:12px;color:var(--accent);font-weight:500;display:block}
+.score{font-size:18px;font-weight:600;margin:0 0 10px}
+.h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px}
+.sec{margin-top:14px}
+.ans{white-space:pre-wrap;color:var(--muted);font-size:15px}
+.model{font-size:16px;max-width:68ch;margin:0}
+.aibox{white-space:pre-wrap;background:var(--accent-soft);border-radius:8px;padding:12px 14px;margin-top:10px;max-width:72ch}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.rowhead{padding:14px 0 4px;border-top:1px solid var(--line)}
+.rowhead:first-child{border-top:0;padding-top:0}
+.bar{grid-column:1 / -1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile b{display:block;font-size:26px;font-weight:600;font-family:var(--font-mono)}
+.tile span{font-size:13px;color:var(--muted)}
+.opts{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}
+.opts label{display:flex;gap:8px;align-items:center;min-height:36px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--panel);min-height:36px;cursor:pointer;font-size:14px}
+.chip input{accent-color:var(--accent)}
+select{font:inherit;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+.warnbox{color:var(--bad)}
+@media (prefers-reduced-motion: no-preference){.bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tech Interview Mock Rounds</h1>
+  <p class="sub" id="sub"></p>
+  <div class="trackbar" id="trackbar"></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="app"></div>
+</div>
+<script>
+var TRACKS=[],TOPIC_MAP={};
+function Q(q,pts,a,f){return {q:q,a:a,f:f,pts:pts.map(function(p){var x=p.split("::");return {l:x[0],k:x[1].split("|")};})};}
+function T(id,g,name,qs){return {id:id,g:g,name:name,qs:qs};}
+function TRACK(id,name,groups,topics){
+  topics.forEach(function(t){t.track=id;t.trackName=name;t.uid=id+"/"+t.id;TOPIC_MAP[t.uid]=t;});
+  TRACKS.push({id:id,name:name,groups:groups,topics:topics});
+}
+</script>
+<script src="tracks/llm.js"></script>
+<script src="tracks/platform.js"></script>
+<script src="tracks/k8saws.js"></script>
+<script src="tracks/aidevops.js"></script>
+<script src="tracks/python.js"></script>
+<script src="tracks/sysdesign.js"></script>
+<script src="tracks/fde.js"></script>
+<script src="tracks/behavioral.js"></script>
+<script>
+"use strict";
+/* ---------- state and storage ---------- */
+var KEY="mock-interviews-v2",TKEY="mock-interviews-track";
+function loadProg(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){return {};}}
+function saveProg(){try{localStorage.setItem(KEY,JSON.stringify(prog));}catch(e){}}
+function loadTrack(){var v=null;try{v=localStorage.getItem(TKEY);}catch(e){}
+  if(v==="mixed"||TRACKS.some(function(t){return t.id===v;}))return v;return TRACKS.length?TRACKS[0].id:"mixed";}
+var prog=loadProg();
+var S={tab:"topics",run:null,track:loadTrack(),mock:{n:8,groups:[],weak:true},resetArm:false};
+var TARGET=120,FULL_SECS=2700,FULL_N=18,timerId=null,sampleFn=null;
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function $(id){return document.getElementById(id);}
+function fmt(sec){if(sec<0)sec=0;var m=Math.floor(sec/60),s=sec%60;return m+":"+(s<10?"0":"")+s;}
+function trackById(id){for(var i=0;i<TRACKS.length;i++){if(TRACKS[i].id===id)return TRACKS[i];}return null;}
+function trackName(){return S.track==="mixed"?"Mixed":trackById(S.track).name;}
+
+/* scope: the groups shown for the selected track. In Mixed, each track is one group. */
+function scope(){
+  if(S.track==="mixed")return TRACKS.map(function(tr){return {name:tr.name,topics:tr.topics};});
+  var tr=trackById(S.track);
+  return tr.groups.map(function(g,gi){return {name:g,topics:tr.topics.filter(function(t){return t.g===gi;})};})
+    .filter(function(g){return g.topics.length;});
+}
+function scopeTopics(){var a=[];scope().forEach(function(g){a=a.concat(g.topics);});return a;}
+function resetMockGroups(){S.mock.groups=scope().map(function(_,i){return i;});}
+resetMockGroups();
+
+function topicStatus(t){
+  var tried=0,sum=0;
+  t.qs.forEach(function(_,i){var p=prog[t.uid+":"+i];if(p){tried++;sum+=p.s;}});
+  if(!tried)return {k:"new",label:"Not tried",avg:0,tried:0};
+  var avg=sum/tried;
+  var k=avg>=0.8?"good":(avg>=0.5?"mid":"bad");
+  var label=avg>=0.8?"Solid":(avg>=0.5?"Getting there":"Needs work");
+  return {k:k,label:label,avg:avg,tried:tried};
+}
+
+/* ---------- chrome ---------- */
+function renderChrome(){
+  var busy=!!S.run;
+  var opts=TRACKS.map(function(t){return "<option value=\""+t.id+"\""+(S.track===t.id?" selected":"")+">"+esc(t.name)+"</option>";}).join("")+
+    "<option value=\"mixed\""+(S.track==="mixed"?" selected":"")+">Mixed (all tracks)</option>";
+  $("trackbar").innerHTML="<label for=\"track\">Track</label><select id=\"track\" data-ctl=\"track\""+(busy?" disabled":"")+">"+opts+"</select>";
+  var tabs=[["topics","Topics"],["mock","Mock round"],["progress","Progress"]];
+  $("tabs").innerHTML=tabs.map(function(t){
+    return "<button class=\"tab\" role=\"tab\" id=\"tab-"+t[0]+"\" aria-selected=\""+(!busy&&S.tab===t[0])+"\" data-act=\"tab\" data-v=\""+t[0]+"\">"+t[1]+"</button>";
+  }).join("");
+  var ts=scopeTopics(),nq=ts.reduce(function(a,t){return a+t.qs.length;},0);
+  $("sub").textContent=trackName()+": "+ts.length+" topics, "+nq+" questions. Answer out loud or type, then check yourself against the key points.";
+}
+
+/* ---------- views ---------- */
+function viewTopics(){
+  var h="";
+  scope().forEach(function(g){
+    h+="<section class=\"grp\"><h2><span>"+esc(g.name)+"</span><span class=\"mono\">"+g.topics.length+"</span></h2><div class=\"grid\">";
+    g.topics.forEach(function(t){
+      var st=topicStatus(t);
+      h+="<button class=\"card\" data-act=\"topic\" data-v=\""+t.uid+"\"><span class=\"nm\">"+esc(t.name)+"</span>"+
+        "<span class=\"pill\"><i class=\"dot "+st.k+"\"></i>"+st.label+" · "+st.tried+"/"+t.qs.length+" tried</span></button>";
+    });
+    h+="</div></section>";
+  });
+  return h;
+}
+
+function viewMock(){
+  var m=S.mock,sc=scope();
+  var h="<div class=\"panel\"><h2 style=\"margin:0 0 4px;font-size:18px\">Mock round: "+esc(trackName())+"</h2>"+
+    "<p class=\"muted\" style=\"margin:0 0 8px\">A shuffled set from the areas you pick, one question per topic where possible, each with a 2 minute target.</p>"+
+    "<div class=\"opts\"><label for=\"mockn\">Questions <select id=\"mockn\" data-ctl=\"n\">"+
+    [5,8,12,20].map(function(n){return "<option value=\""+n+"\""+(m.n===n?" selected":"")+">"+n+"</option>";}).join("")+
+    "</select></label>"+
+    "<label for=\"mockweak\"><input type=\"checkbox\" id=\"mockweak\" data-ctl=\"weak\""+(m.weak?" checked":"")+"> Favor weak and untried topics</label></div>"+
+    "<div class=\"h3\">"+(S.track==="mixed"?"Tracks":"Areas")+" to include</div><div class=\"chips\">";
+  sc.forEach(function(g,gi){
+    var on=m.groups.indexOf(gi)>=0;
+    h+="<label class=\"chip\" for=\"mg"+gi+"\"><input type=\"checkbox\" id=\"mg"+gi+"\" data-ctl=\"grp\" data-v=\""+gi+"\""+(on?" checked":"")+"> "+esc(g.name)+"</label>";
+  });
+  h+="</div>";
+  if(!m.groups.length)h+="<p class=\"warnbox\" role=\"alert\">Pick at least one to start.</p>";
+  h+="<div class=\"actions\"><button class=\"btn primary\" data-act=\"mockstart\">Start mock round</button>"+
+    "<button class=\"btn\" data-act=\"fullstart\">Start 45-minute interview</button></div>"+
+    "<p class=\"muted\" style=\"font-size:13px;margin:10px 0 0\">The 45-minute interview asks up to "+FULL_N+" questions against one overall clock.</p></div>";
+  return h;
+}
+
+function viewProgress(){
+  var sc=scope(),tried=0,sumHit=0,sumTot=0,solid=0,nq=0,nt=0,rows="";
+  sc.forEach(function(g){
+    rows+="<div class=\"rowhead h3\">"+esc(g.name)+"</div>";
+    g.topics.forEach(function(t){
+      nt++;
+      t.qs.forEach(function(_,i){nq++;var p=prog[t.uid+":"+i];if(p){tried++;sumHit+=p.h;sumTot+=p.n;}});
+      var st=topicStatus(t),pct=Math.round(st.avg*100);
+      if(st.k==="good")solid++;
+      rows+="<div class=\"row\"><button class=\"btn link\" style=\"text-align:left;padding:4px 0;min-height:36px;color:var(--ink)\" data-act=\"topic\" data-v=\""+t.uid+"\">"+esc(t.name)+"</button>"+
+        "<span class=\"pill\"><i class=\"dot "+st.k+"\"></i>"+st.label+(st.tried?" · "+pct+"%":"")+"</span>"+
+        "<div class=\"bar\" aria-hidden=\"true\"><i style=\"width:"+pct+"%\"></i></div></div>";
+    });
+  });
+  var avg=sumTot?Math.round(100*sumHit/sumTot):0;
+  var h="<div class=\"tiles\">"+
+    "<div class=\"tile\"><b>"+tried+"/"+nq+"</b><span>Questions attempted</span></div>"+
+    "<div class=\"tile\"><b>"+(tried?avg+"%":"-")+"</b><span>Key points covered</span></div>"+
+    "<div class=\"tile\"><b>"+solid+"/"+nt+"</b><span>Topics rated solid</span></div></div>"+
+    "<div class=\"panel\">"+rows+"</div><div class=\"actions\">";
+  h+=S.resetArm?"<button class=\"btn\" data-act=\"reset2\">Yes, erase all my progress</button><button class=\"btn link\" data-act=\"resetno\">Cancel</button>":
+    "<button class=\"btn link\" data-act=\"reset1\">Reset progress</button>";
+  h+="</div><p class=\"muted\" style=\"font-size:13px\">Progress is saved in this browser only.</p>";
+  return h;
+}
+
+/* ---------- runner ---------- */
+function startRun(title,queue,limit){
+  S.run={title:title,queue:queue,i:0,phase:"answer",text:"",checks:[],auto:[],t0:Date.now(),start:Date.now(),limit:limit||0,
+    elapsed:0,res:[],done:false,ai:"",aiErr:"",aiBusy:false};
+  startTimer();render();window.scrollTo(0,0);
+}
+function leftSecs(){var r=S.run;return r.limit-Math.floor((Date.now()-r.start)/1000);}
+function startTimer(){
+  stopTimer();
+  timerId=setInterval(function(){
+    var r=S.run;if(!r||r.done)return;
+    if(r.limit){var l=$("left");if(l){var s=leftSecs();l.textContent=s>0?fmt(s)+" left":"Time is up";l.className="mono"+(s<=0?" over":"");}}
+    if(r.phase!=="answer")return;
+    r.elapsed=Math.floor((Date.now()-r.t0)/1000);
+    var el=$("timer");if(el){el.textContent=fmt(r.elapsed);el.className="mono timer"+(r.elapsed>TARGET?" over":"");}
+  },500);
+}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null;}}
+function curQ(){var r=S.run,it=r.queue[r.i],t=TOPIC_MAP[it.id];return {t:t,qi:it.qi,q:t.qs[it.qi]};}
+
+function viewRun(){
+  var r=S.run;
+  if(r.done)return viewSummary();
+  var c=curQ(),q=c.q,h="";
+  h+="<div class=\"qhead\"><span class=\"mono\">Q"+(r.i+1)+" of "+r.queue.length+"</span><span class=\"grow\">"+esc(c.t.trackName)+" · "+esc(c.t.name)+"</span>";
+  if(r.limit){var s=leftSecs();h+="<span id=\"left\" class=\"mono"+(s<=0?" over":"")+"\">"+(s>0?fmt(s)+" left":"Time is up")+"</span>";}
+  h+="<button class=\"btn link\" data-act=\"quit\">Exit</button></div>";
+  h+="<div class=\"panel\"><h2 class=\"q\">"+esc(q.q)+"</h2>";
+  if(r.phase==="answer"){
+    h+="<div class=\"timerrow\"><span id=\"timer\" class=\"mono timer\">"+fmt(r.elapsed)+"</span><span class=\"muted\">target 2:00</span></div>"+
+      "<label class=\"lbl\" for=\"ans\">Answer out loud, then type your main points here. Typed keywords are matched against the key points"+(sampleFn?", and Claude can review what you type":"")+".</label>"+
+      "<textarea id=\"ans\" rows=\"7\" placeholder=\"Type your answer or notes...\">"+esc(r.text)+"</textarea>"+
+      "<div class=\"actions\"><button class=\"btn primary\" data-act=\"reveal\">Check my answer</button><button class=\"btn link\" data-act=\"skip\">Skip</button></div></div>";
+  }else{
+    var hits=r.checks.filter(Boolean).length;
+    h+="<p class=\"score mono\" id=\"score\" aria-live=\"polite\">"+hits+" of "+q.pts.length+" key points covered</p>"+
+      "<div class=\"h3\">Key points (tick what you covered)</div><ul class=\"kp\">";
+    q.pts.forEach(function(p,i){
+      h+="<li><label for=\"kp"+i+"\"><input type=\"checkbox\" id=\"kp"+i+"\" data-kp=\""+i+"\""+(r.checks[i]?" checked":"")+"><span>"+esc(p.l)+(r.auto[i]?"<span class=\"tag\">Found in your answer</span>":"")+"</span></label></li>";
+    });
+    h+="</ul>";
+    if(r.text.trim())h+="<div class=\"sec\"><div class=\"h3\">Your answer</div><div class=\"ans\">"+esc(r.text)+"</div></div>";
+    h+="<div class=\"sec\"><div class=\"h3\">Model answer</div><p class=\"model\">"+esc(q.a)+"</p></div>"+
+      "<div class=\"sec\"><div class=\"h3\">Likely follow-up</div><p style=\"margin:0\">"+esc(q.f)+"</p></div>";
+    if(sampleFn){
+      h+="<div class=\"sec\"><div class=\"h3\">AI feedback</div>";
+      if(r.text.trim()){
+        h+="<button class=\"btn\" id=\"aibtn\" data-act=\"ai\""+(r.aiBusy?" disabled":"")+">"+(r.ai?"Ask Claude again":"Ask Claude to review my answer")+"</button>"+
+          "<div class=\"aibox\" id=\"aibox\" aria-live=\"polite\""+(r.ai||r.aiBusy?"":" hidden")+">"+esc(r.ai||"Thinking...")+"</div>";
+        if(r.aiErr)h+="<p class=\"warnbox\" role=\"alert\" style=\"margin:8px 0 0\">"+esc(r.aiErr)+"</p>";
+      }else h+="<p class=\"muted\" style=\"margin:0\">Type your answer before checking and Claude can review it.</p>";
+      h+="</div>";
+    }
+    h+="<div class=\"actions\"><button class=\"btn primary\" data-act=\"next\">"+(r.i<r.queue.length-1?"Next question":"Finish")+"</button></div></div>";
+  }
+  return h;
+}
+
+function viewSummary(){
+  var r=S.run,hit=0,tot=0,rows="",byTopic={},answered=0;
+  r.queue.forEach(function(it,i){
+    var t=TOPIC_MAP[it.id],q=t.qs[it.qi],res=r.res[i];
+    if(!res){rows+="<div class=\"row\"><span>"+esc(t.name)+"<br><span class=\"muted\" style=\"font-size:14px\">"+esc(q.q)+"</span></span><span class=\"mono muted\">not reached</span></div>";return;}
+    if(!res.skipped)answered++;
+    hit+=res.h;tot+=res.n;
+    var b=byTopic[t.uid]||(byTopic[t.uid]={t:t,h:0,n:0});b.h+=res.h;b.n+=res.n;
+    rows+="<div class=\"row\"><span>"+esc(t.name)+"<br><span class=\"muted\" style=\"font-size:14px\">"+esc(q.q)+"</span></span><span class=\"mono\">"+(res.skipped?"skipped":res.h+"/"+res.n)+"</span></div>";
+  });
+  var pct=tot?Math.round(100*hit/tot):0;
+  var weak=Object.keys(byTopic).map(function(k){return byTopic[k];}).filter(function(b){return b.n>0&&b.h/b.n<0.8;}).sort(function(a,b){return a.h/a.n-b.h/b.n;}).slice(0,3);
+  var h="<div class=\"panel\"><div class=\"h3\">"+esc(r.title)+" complete</div><p class=\"score mono\" style=\"font-size:28px;margin:0 0 4px\">"+pct+"%</p><p class=\"muted\" style=\"margin:0 0 12px\">"+hit+" of "+tot+" key points covered. "+answered+" of "+r.queue.length+" questions answered.</p>"+rows+"</div>";
+  if(weak.length){
+    h+="<div class=\"panel\"><div class=\"h3\">Practice these next</div><div class=\"actions\" style=\"margin-top:0\">"+
+      weak.map(function(b){return "<button class=\"btn\" data-act=\"topic\" data-v=\""+b.t.uid+"\">"+esc(b.t.name)+"</button>";}).join("")+"</div></div>";
+  }
+  h+="<div class=\"actions\"><button class=\"btn primary\" data-act=\"quit\">Back to topics</button></div>";
+  return h;
+}
+
+function render(){
+  renderChrome();
+  var h;
+  if(S.run)h=viewRun();
+  else if(S.tab==="mock")h=viewMock();
+  else if(S.tab==="progress")h=viewProgress();
+  else h=viewTopics();
+  $("app").innerHTML=h;
+}
+
+/* ---------- actions ---------- */
+function reveal(){
+  var r=S.run,c=curQ(),txt=r.text.toLowerCase();
+  r.elapsed=Math.floor((Date.now()-r.t0)/1000);
+  r.auto=c.q.pts.map(function(p){return p.k.some(function(k){return txt.indexOf(k.toLowerCase())>=0;});});
+  r.checks=r.auto.slice();
+  r.phase="review";
+  recordScore();render();
+}
+function recordScore(){
+  var r=S.run,c=curQ(),h=r.checks.filter(Boolean).length,n=c.q.pts.length;
+  r.res[r.i]={h:h,n:n};
+  prog[c.t.uid+":"+c.qi]={s:h/n,h:h,n:n,at:Date.now()};
+  saveProg();
+}
+function finishRun(){S.run.done=true;stopTimer();render();window.scrollTo(0,0);}
+function nextQ(){
+  var r=S.run;
+  if(r.i<r.queue.length-1&&!(r.limit&&leftSecs()<=0)){
+    r.i++;r.phase="answer";r.text="";r.checks=[];r.auto=[];r.t0=Date.now();r.elapsed=0;r.ai="";r.aiErr="";r.aiBusy=false;
+    render();window.scrollTo(0,0);
+  }else finishRun();
+}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildMock(n){
+  var m=S.mock,sc=scope(),pool=[];
+  sc.forEach(function(g,gi){if(m.groups.indexOf(gi)>=0)pool=pool.concat(g.topics);});
+  if(!pool.length)return [];
+  var scored=shuffle(pool).map(function(t){
+    var st=topicStatus(t);
+    return {t:t,w:m.weak?(st.tried===0?-1:st.avg):0};
+  });
+  if(m.weak)scored.sort(function(a,b){return a.w-b.w;});
+  var queue=[],used={};
+  scored.forEach(function(x){
+    if(queue.length>=n)return;
+    var qi=Math.floor(Math.random()*x.t.qs.length);
+    for(var i=0;i<x.t.qs.length;i++){var c=(qi+i)%x.t.qs.length;if(!prog[x.t.uid+":"+c]){qi=c;break;}}
+    queue.push({id:x.t.uid,qi:qi});used[x.t.uid+":"+qi]=1;
+  });
+  if(queue.length<n){
+    var rest=[];
+    scored.forEach(function(x){x.t.qs.forEach(function(_,qi){if(!used[x.t.uid+":"+qi])rest.push({id:x.t.uid,qi:qi});});});
+    queue=queue.concat(shuffle(rest).slice(0,n-queue.length));
+  }
+  return shuffle(queue);
+}
+
+/* ---------- AI feedback (only when the page is allowed to ask Claude) ---------- */
+function aiFeedback(){
+  var r=S.run;if(!sampleFn||!r||r.aiBusy||!r.text.trim())return;
+  var c=curQ(),idx=r.i;
+  r.aiBusy=true;r.ai="";r.aiErr="";render();
+  var prompt="You are a senior interviewer for "+c.t.trackName+" roles, hiring at Staff engineer and Engineering Manager level. Review the candidate's answer to one interview question.\n\n"+
+    "Question: "+c.q.q+"\n\nKey points a strong answer covers:\n"+c.q.pts.map(function(p){return "- "+p.l;}).join("\n")+
+    "\n\nCandidate's answer (typed notes, may be brief):\n"+r.text+
+    "\n\nReply in plain text with no markdown, under 150 words, in exactly this shape:\nScore: N/10\nStrong: one or two sentences\nMissing: the most important gaps or mistakes\nSay it better: one sentence the candidate could use in the interview\nFollow-up: one follow-up question an interviewer would ask next\n\nBe direct and specific. Judge only what the candidate wrote.";
+  function live(){return S.run===r&&r.i===idx&&r.phase==="review"&&!r.done;}
+  var p;
+  try{
+    p=sampleFn(prompt,{cache:false,onText:function(o){if(live()){r.ai=o.text;var b=$("aibox");if(b){b.hidden=false;b.textContent=o.text;}}}});
+  }catch(e){p=Promise.reject(e);}
+  p.then(function(res){r.aiBusy=false;r.ai=(res&&res.text)||r.ai;if(live())render();})
+   .catch(function(e){
+     r.aiBusy=false;var code=e&&e.code;
+     if(code==="not_granted"){sampleFn=null;r.aiErr="";}
+     else if(code==="rate_limited")r.aiErr="Claude is busy right now. Try again in a minute.";
+     else r.aiErr="Claude could not review this answer. Try again.";
+     if(e&&e.text&&!r.ai)r.ai=e.text;
+     if(live())render();
+   });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;
+  var act=b.getAttribute("data-act"),v=b.getAttribute("data-v");
+  if(act==="tab"){stopTimer();S.run=null;S.tab=v;S.resetArm=false;render();}
+  else if(act==="topic"){var t=TOPIC_MAP[v];S.tab="topics";startRun(t.name,t.qs.map(function(_,i){return {id:t.uid,qi:i};}));}
+  else if(act==="mockstart"){var q=buildMock(S.mock.n);if(q.length)startRun("Mock round",q);}
+  else if(act==="fullstart"){var f=buildMock(FULL_N);if(f.length)startRun("45-minute interview",f,FULL_SECS);}
+  else if(act==="reveal")reveal();
+  else if(act==="skip"){S.run.res[S.run.i]={h:0,n:curQ().q.pts.length,skipped:true};nextQ();}
+  else if(act==="next")nextQ();
+  else if(act==="ai")aiFeedback();
+  else if(act==="quit"){stopTimer();S.run=null;render();}
+  else if(act==="reset1"){S.resetArm=true;render();}
+  else if(act==="resetno"){S.resetArm=false;render();}
+  else if(act==="reset2"){prog={};saveProg();S.resetArm=false;render();}
+});
+document.addEventListener("input",function(e){
+  if(e.target.id==="ans"&&S.run)S.run.text=e.target.value;
+});
+document.addEventListener("change",function(e){
+  var t=e.target,ctl=t.getAttribute("data-ctl");
+  if(t.hasAttribute("data-kp")&&S.run){
+    S.run.checks[+t.getAttribute("data-kp")]=t.checked;
+    recordScore();
+    var c=curQ(),el=$("score");
+    if(el)el.textContent=S.run.checks.filter(Boolean).length+" of "+c.q.pts.length+" key points covered";
+  }else if(ctl==="track"){
+    S.track=t.value;try{localStorage.setItem(TKEY,S.track);}catch(err){}
+    resetMockGroups();S.resetArm=false;render();
+  }else if(ctl==="n"){S.mock.n=+t.value;}
+  else if(ctl==="weak"){S.mock.weak=t.checked;}
+  else if(ctl==="grp"){
+    var gi=+t.getAttribute("data-v"),ix=S.mock.groups.indexOf(gi);
+    if(t.checked&&ix<0)S.mock.groups.push(gi);else if(!t.checked&&ix>=0)S.mock.groups.splice(ix,1);
+    render();
+  }
+});
+render();
+if(typeof window!=="undefined"&&window.claude&&typeof window.claude.use==="function"){
+  window.claude.use("sample").then(function(f){
+    if(!f)return;sampleFn=f;
+    if(S.run&&S.run.phase==="review"&&!S.run.done)render();
+  }).catch(function(){});
+}
+</script>
+</body>
+</html>
