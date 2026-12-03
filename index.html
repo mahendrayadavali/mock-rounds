@@ -143,8 +143,8 @@ function saveProg(){try{localStorage.setItem(KEY,JSON.stringify(prog));}catch(e)
 function loadTrack(){var v=null;try{v=localStorage.getItem(TKEY);}catch(e){}
   if(v==="mixed"||TRACKS.some(function(t){return t.id===v;}))return v;return TRACKS.length?TRACKS[0].id:"mixed";}
 var prog=loadProg();
-var S={tab:"topics",run:null,track:loadTrack(),mock:{n:8,groups:[],weak:true},resetArm:false};
-var TARGET=120,FULL_SECS=2700,FULL_N=18,timerId=null,sampleFn=null;
+var S={speaking:false,tab:"topics",run:null,track:loadTrack(),mock:{n:8,groups:[],weak:true},resetArm:false};
+var TARGET=120,FULL_SECS=2700,FULL_N=18,timerId=null,sampleFn=null,ttsCap=null,voiceSeq=0;
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function $(id){return document.getElementById(id);}
@@ -281,7 +281,7 @@ function viewRun(){
     h+="<div class=\"timerrow\"><span id=\"timer\" class=\"mono timer\">"+fmt(r.elapsed)+"</span><span class=\"muted\">target 2:00</span></div>"+
       "<label class=\"lbl\" for=\"ans\">Answer out loud, then type your main points here. Typed keywords are matched against the key points"+(sampleFn?", and Claude can review what you type":"")+".</label>"+
       "<textarea id=\"ans\" rows=\"7\" placeholder=\"Type your answer or notes...\">"+esc(r.text)+"</textarea>"+
-      "<div class=\"actions\"><button class=\"btn primary\" data-act=\"reveal\">Check my answer</button><button class=\"btn link\" data-act=\"skip\">Skip</button></div></div>";
+      "<div class=\"actions\"><button class=\"btn primary\" data-act=\"reveal\">Check my answer</button><button class=\"btn link\" data-act=\"skip\">Skip</button>"+voiceBtn("Listen: how to answer (reveals key points)")+"</div></div>";
   }else{
     var hits=r.checks.filter(Boolean).length;
     h+="<p class=\"score mono\" id=\"score\" aria-live=\"polite\">"+hits+" of "+q.pts.length+" key points covered</p>"+
@@ -303,9 +303,54 @@ function viewRun(){
       }else h+="<p class=\"muted\" style=\"margin:0\">Type your answer before checking and Claude can review it.</p>";
       h+="</div>";
     }
-    h+="<div class=\"actions\"><button class=\"btn primary\" data-act=\"next\">"+(r.i<r.queue.length-1?"Next question":"Finish")+"</button><button class=\"btn\" data-act=\"retry\">Try this question again</button></div></div>";
+    h+="<div class=\"actions\"><button class=\"btn primary\" data-act=\"next\">"+(r.i<r.queue.length-1?"Next question":"Finish")+"</button><button class=\"btn\" data-act=\"retry\">Try this question again</button>"+voiceBtn("Listen: how to answer")+"</div></div>";
   }
   return h;
+}
+
+/* ---------- voice coaching: Claude voice where offered, else the browser's speech synthesis ---------- */
+function voiceAvail(){return !!ttsCap||(typeof window!=="undefined"&&!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance!=="undefined");}
+function voiceBtn(label){
+  if(!voiceAvail())return "";
+  return "<button class=\"btn\" id=\"voicebtn\" data-act=\"voice\" data-label=\""+esc(label)+"\" aria-pressed=\""+(!!S.speaking)+"\">"+(S.speaking?"Stop voice":esc(label))+"</button>";
+}
+function updateVoiceBtn(){var b=$("voicebtn");if(b&&b.getAttribute){b.textContent=S.speaking?"Stop voice":b.getAttribute("data-label");b.setAttribute("aria-pressed",String(!!S.speaking));}}
+function coachLines(){
+  var q=curQ().q,lines=["The question is: "+q.q,
+    "Here is how to answer it. Open with your conclusion in one sentence, then make these "+q.pts.length+" points."];
+  q.pts.forEach(function(p,i){lines.push("Point "+(i+1)+". "+p.l+".");});
+  lines.push("A strong answer sounds like this.",q.a,"Close with a trade-off or an example from your own work. Then be ready for this follow-up: "+q.f);
+  return lines;
+}
+function stopVoice(){
+  voiceSeq++;
+  if(ttsCap){try{var p=ttsCap.stop();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  if(typeof window!=="undefined"&&window.speechSynthesis){try{window.speechSynthesis.cancel();}catch(e){}}
+  S.speaking=false;updateVoiceBtn();
+}
+function speakCoach(){
+  if(S.speaking){stopVoice();return;}
+  if(!S.run||S.run.done||!voiceAvail())return;
+  var lines=coachLines(),seq=++voiceSeq;
+  S.speaking=true;updateVoiceBtn();
+  function done(){if(seq===voiceSeq){S.speaking=false;updateVoiceBtn();}}
+  if(ttsCap){
+    var p;
+    try{p=ttsCap.speak(lines.map(function(t){return {text:t,language:"en"};}));}catch(e){p=Promise.reject(e);}
+    p.then(done).catch(function(e){
+      if(e&&e.code==="not_granted"){ttsCap=null;if(seq===voiceSeq){S.speaking=false;render();}return;}
+      done();
+    });
+    return;
+  }
+  try{
+    var ss=window.speechSynthesis;ss.cancel();
+    lines.forEach(function(t,i){
+      var u=new window.SpeechSynthesisUtterance(t);u.lang="en-US";
+      if(i===lines.length-1)u.onend=done;
+      u.onerror=done;ss.speak(u);
+    });
+  }catch(e){done();}
 }
 
 function improveHtml(){
@@ -376,7 +421,7 @@ function recordScore(){
 }
 function finishRun(){S.run.done=true;stopTimer();render();window.scrollTo(0,0);}
 function nextQ(){
-  var r=S.run;
+  var r=S.run;stopVoice();
   if(r.i<r.queue.length-1&&!(r.limit&&leftSecs()<=0)){
     r.i++;r.phase="answer";r.text="";r.checks=[];r.auto=[];r.t0=Date.now();r.elapsed=0;r.ai="";r.aiErr="";r.aiBusy=false;
     render();window.scrollTo(0,0);
@@ -435,7 +480,7 @@ function aiFeedback(){
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act]");if(!b)return;
   var act=b.getAttribute("data-act"),v=b.getAttribute("data-v");
-  if(act==="tab"){stopTimer();S.run=null;S.tab=v;S.resetArm=false;render();}
+  if(act==="tab"){stopVoice();stopTimer();S.run=null;S.tab=v;S.resetArm=false;render();}
   else if(act==="topic"){var t=TOPIC_MAP[v];S.tab="topics";startRun(t.name,t.qs.map(function(_,i){return {id:t.uid,qi:i};}));}
   else if(act==="mockstart"){var q=buildMock(S.mock.n);if(q.length)startRun("Mock round",q);}
   else if(act==="fullstart"){var f=buildMock(FULL_N);if(f.length)startRun("45-minute interview",f,FULL_SECS);}
@@ -443,8 +488,9 @@ document.addEventListener("click",function(e){
   else if(act==="skip"){S.run.res[S.run.i]={h:0,n:curQ().q.pts.length,skipped:true};nextQ();}
   else if(act==="next")nextQ();
   else if(act==="ai")aiFeedback();
-  else if(act==="retry"){var rr=S.run;rr.phase="answer";rr.t0=Date.now();rr.elapsed=0;rr.checks=[];rr.auto=[];rr.ai="";rr.aiErr="";rr.aiBusy=false;render();window.scrollTo(0,0);}
-  else if(act==="quit"){stopTimer();S.run=null;render();}
+  else if(act==="retry"){stopVoice();var rr=S.run;rr.phase="answer";rr.t0=Date.now();rr.elapsed=0;rr.checks=[];rr.auto=[];rr.ai="";rr.aiErr="";rr.aiBusy=false;render();window.scrollTo(0,0);}
+  else if(act==="voice")speakCoach();
+  else if(act==="quit"){stopVoice();stopTimer();S.run=null;render();}
   else if(act==="reset1"){S.resetArm=true;render();}
   else if(act==="resetno"){S.resetArm=false;render();}
   else if(act==="reset2"){prog={};saveProg();S.resetArm=false;render();}
@@ -476,6 +522,10 @@ if(typeof window!=="undefined"&&window.claude&&typeof window.claude.use==="funct
   window.claude.use("sample").then(function(f){
     if(!f)return;sampleFn=f;
     if(S.run&&S.run.phase==="review"&&!S.run.done)render();
+  }).catch(function(){});
+  window.claude.use("tts").then(function(t){
+    if(!t)return;var had=voiceAvail();ttsCap=t;
+    if(!had&&S.run&&!S.run.done)render();
   }).catch(function(){});
 }
 </script>
