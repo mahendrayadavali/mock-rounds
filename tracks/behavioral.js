@@ -157,5 +157,20 @@ Q("How do you introduce a new technology or way of working, such as AI tools, to
 "Address fears honestly: jobs, quality, extra work::fear|concern|honest|job",
 "Train, support and adjust from feedback::train|support|feedback"],
 "I begin with a problem the team already wants solved and show the new approach on that. A few volunteers pilot it and share results in their own words. I treat concerns about quality or job impact seriously and answer honestly. Then I provide training and support and keep adjusting from feedback. Use a real rollout you led.",
-"What do you do about the people who still will not use it?")])
+"What do you do about the people who still will not use it?")]),
+T("techdecisions",2,"Technical decisions as a manager",[
+Q("Tell me about a time you helped your team make a difficult technical decision.",[
+"The decision, the options and what was at stake::option|stake|decision|context",
+"How you ran it: criteria agreed first, data or a spike, the right people heard::criteria|data|spike|prototype|heard|input",
+"Your role: you framed and facilitated, and decided when the team could not converge::facilitat|frame|decided|tie|call",
+"Outcome, how you got commitment from those who disagreed, and what you learned::outcome|commit|disagree|learn|result"],
+"Pick a decision with real trade-offs, such as build versus buy or a migration path. Describe the options and what made it hard. Show your process: you had the team agree on criteria first, gathered data or ran a short spike, and made sure quieter voices were heard. Say who made the final call and why, how you brought along those who disagreed, and the result.",
+"Two of your strongest engineers still disagreed after the decision. What did you do?"),
+Q("Your team wants to pay down technical debt, and the business wants features. How do you handle the competing priorities?",[
+"Translate debt into business terms: risk, incidents, delivery speed, cost::risk|incident|speed|cost|business terms",
+"Use data: where the debt slows delivery or causes failures::data|metric|lead time|failure|evidence",
+"Negotiate a visible allocation or tie debt work to feature work::allocat|percent|capacity|tie|alongside",
+"Agree priorities with stakeholders openly; revisit; show results::stakeholder|agree|revisit|result|transparen"],
+"I avoid framing it as engineering against the business. I describe the debt in terms stakeholders care about: incidents it causes, how much it slows each feature, and the risk it carries. With that evidence I negotiate a standing share of capacity, or attach the cleanup to the features that touch the same code. Priorities are agreed openly, and I report what the investment bought.",
+"The business says no to any time for technical debt this quarter. What do you do?")])
 ]);
