@@ -1,11 +1,14 @@
 # Tech Interview Mock Rounds
 
-A free, static mock interview practice app for senior engineering roles.
+An AI-built mock interview practice app for senior engineering roles. It is free and runs entirely in your browser.
+
+**Where the AI is:** the question bank, key points and model answers were written with Claude, and the app includes voice coaching that reads out how to answer each question. AI review of your own typed answers runs in the Claude-hosted version of this app and is planned for a hosted release; this public site does not call an AI model.
 
 - 10 tracks: LLM system design, platform engineering, Kubernetes and AWS, AI DevOps, AI engineering, AIOps, Python, classic system design, forward deployed engineering, behavioral and leadership
 - A Mixed mode that draws from every track
 - 132 topics and 264 questions, each with a 2-minute timer, key points, a model answer, tips on how to improve your answer and a likely follow-up
 - Mock rounds of 5 to 20 questions and a 45-minute interview mode
+- A "Listen: how to answer" voice button on every question
 - Progress saved in your browser only (localStorage); nothing is sent to a server
 
 ## Run it
@@ -32,4 +35,4 @@ Keywords are matched (case-insensitive) against the typed answer to pre-tick key
 
 ## Not included in this static version
 
-AI feedback on answers, accounts, synced progress and payments need a backend. They are planned for a hosted version.
+AI review of your typed answers, accounts, synced progress and payments need a backend. They are planned for a hosted version. The voice coaching here uses your browser's built-in speech, not an AI model.
