@@ -173,5 +173,36 @@ Q("Design a notification system that sends push, SMS and email.",[
 "Retries with backoff, dead-letter queue, provider failover::retry|dead|failover|provider",
 "Templates, delivery tracking and priority lanes::template|track|priorit"],
 "Services publish notification events to an intake API. The system applies user preferences, deduplication and rate limits, then routes to a queue per channel where workers call the providers. Failures retry with backoff and fall over to a second provider, with a dead-letter queue for the rest. Urgent messages such as one-time passwords get a priority lane.",
-"How do you make sure a user does not get the same notification twice?")])
+"How do you make sure a user does not get the same notification twice?")]),
+T("concurrency",1,"Concurrency and race conditions",[
+Q("Two requests update the same account balance at the same time. What can go wrong, and how do you prevent it?",[
+"Lost update: both read the old value and one write overwrites the other::lost update|overwrite|read the old|both read",
+"Atomic database operations or transactions with proper isolation::atomic|transaction|isolation",
+"Pessimistic locking: SELECT FOR UPDATE on the row::pessimistic|for update|row lock",
+"Optimistic locking: version column, retry on conflict::optimistic|version|compare-and-swap|cas"],
+"This is a lost update: both requests read the same balance and the second write wipes out the first. Simple cases use an atomic statement such as update balance = balance - amount with a check. Otherwise I lock the row inside a transaction, or use optimistic locking with a version column and retry on conflict. I choose by how often conflicts occur.",
+"When would you choose optimistic over pessimistic locking?"),
+Q("How do you handle race conditions across several service instances?",[
+"In-process locks do not work across instances::in-process|across instances|single process|mutex",
+"Push the guarantee to the database: unique constraints, conditional writes::unique|constraint|conditional",
+"Distributed locks (Redis, ZooKeeper) with expiry and fencing tokens::distributed lock|redis|fencing|expir|ttl",
+"Or avoid sharing: partitioned queues, single writer per key, idempotent operations::queue|partition|single writer|idempot"],
+"A mutex in one process means nothing once there are several instances. I first let the database enforce correctness through unique constraints and conditional writes. Where a lock is truly needed, a distributed lock with an expiry and a fencing token guards against a paused holder. Often the cleaner design is one writer per key through a partitioned queue.",
+"What goes wrong with a Redis lock when the holder pauses for a long garbage collection?")]),
+
+T("payments",3,"Design a payment system",[
+Q("Design a payment processing service that never charges a customer twice.",[
+"Idempotency key per payment attempt, stored with a unique constraint::idempotency|idempot|unique",
+"State machine for each payment: created, pending, succeeded, failed::state machine|state|pending",
+"Ledger with immutable, double-entry records::ledger|double-entry|immutable|append",
+"Handle provider timeouts: query status, reconcile, webhooks processed idempotently::reconcil|webhook|timeout|status"],
+"Every payment attempt carries an idempotency key enforced by a unique constraint, so a retry returns the first result. Each payment moves through an explicit state machine, and money movement is recorded in an immutable double-entry ledger. A timeout from the provider is treated as unknown: I query its status, process webhooks idempotently and reconcile daily against provider reports.",
+"The provider charged the card but your service crashed before saving the result. What happens next?"),
+Q("How do you keep a payment consistent across the order, payment and inventory services?",[
+"No distributed transaction; use a saga with compensating actions::saga|compensat",
+"Outbox pattern so events are published reliably with the database write::outbox",
+"Idempotent consumers and at-least-once delivery::idempot|at-least-once|at least once",
+"Reconciliation jobs and alerts for stuck or mismatched states::reconcil|stuck|alert|mismatch"],
+"I use a saga: reserve inventory, take payment, confirm the order, with a compensating step for each, such as a refund or release. Each service writes its state change and the outgoing event in one transaction through an outbox. Consumers are idempotent because events can repeat. A reconciliation job finds payments stuck in an intermediate state.",
+"Payment succeeded but the inventory reservation expired. What does the customer see?")])
 ]);

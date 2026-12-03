@@ -205,5 +205,36 @@ Q("What do type hints give you, and how do you use them on a team?",[
 "Better editor support and documentation of interfaces::editor|document|interface|autocomplete",
 "Adopt gradually; validate external data with pydantic at boundaries::gradual|pydantic|boundar|validat"],
 "Type hints let a checker such as mypy or pyright find mismatches before the code runs, and they document interfaces and improve editor support. Python does not enforce them at runtime, so data from outside is validated with something like pydantic. On a team I adopt typing gradually, strict for new code, checked in CI.",
-"What is the difference between a Protocol and an abstract base class?")])
+"What is the difference between a Protocol and an abstract base class?")]),
+T("fastapi",3,"FastAPI and API services",[
+Q("How does FastAPI work, and when should an endpoint be async def or plain def?",[
+"ASGI framework: routing plus validation from type hints with pydantic::asgi|pydantic|type hint|validat",
+"async def runs on the event loop; use it with async I/O libraries::event loop|async",
+"Plain def runs in a thread pool; use it for blocking libraries::thread pool|threadpool|blocking",
+"Blocking code inside async def stalls every request; CPU work goes to workers::stall|block|worker|cpu"],
+"FastAPI is an ASGI framework that builds validation, serialization and documentation from type hints and pydantic models. An async def endpoint runs on the event loop and suits async database and HTTP clients. A plain def endpoint runs in a thread pool, the safe choice for blocking libraries. Blocking calls inside async def freeze all requests on that worker.",
+"How many worker processes would you run, and what decides it?"),
+Q("How do you structure a production FastAPI service?",[
+"Routers by domain; a service layer separate from HTTP handlers::router|service layer|separat",
+"Dependency injection for database sessions, auth and settings::dependenc|depends|inject",
+"Pydantic request and response models; consistent error handling::pydantic|response model|error|exception handler",
+"Lifespan for startup and shutdown; middleware for logging, tracing, timeouts; tests override dependencies::lifespan|middleware|timeout|override|test"],
+"I split routes by domain and keep business logic in a service layer the HTTP handlers call. Dependencies provide database sessions, the current user and settings, which makes tests simple because dependencies can be overridden. Pydantic models define each request and response. Connections are opened in the lifespan handler, and middleware adds request IDs, logging, tracing and timeouts.",
+"How do you serve a model call that takes 60 seconds through this API?")]),
+
+T("lld",1,"Low-level design",[
+Q("How do you approach a low-level design question, such as designing a parking lot or a rate limiter class?",[
+"Clarify requirements and the main use cases first::requirement|clarif|use case",
+"Identify entities, their responsibilities and relationships::entit|class|responsib|relationship",
+"Define interfaces and key methods; show the main flow::interface|method|flow",
+"Apply SOLID and patterns only where they help; cover edge cases, concurrency and tests::solid|pattern|edge|concurren|test"],
+"I confirm the requirements and the two or three main use cases. Then I name the core entities, give each one responsibility and sketch how they relate. I define the interfaces and walk one use case through the code. Patterns such as strategy or factory come in only where variation calls for them. I finish with edge cases, thread safety and how I would test it.",
+"Which SOLID principle do you see broken most often, and what does it cost?"),
+Q("Design an in-memory LRU cache in Python. What are the key decisions?",[
+"Constant-time get and put: hash map plus doubly linked list, or OrderedDict::ordereddict|linked list|hash map|dict|o(1)",
+"On access move the item to the most recent end; on overflow evict the oldest::evict|move|recent|oldest",
+"Thread safety with a lock if shared::lock|thread",
+"Extensions: TTL, size limits, hit and miss metrics; functools.lru_cache for simple cases::ttl|metric|lru_cache|size"],
+"Both operations must be constant time, so I pair a dictionary for lookup with a doubly linked list for recency order, which is what OrderedDict provides. A read moves the key to the recent end, and a write past capacity evicts from the old end. If threads share the cache, a lock protects both structures. I would then discuss TTLs and hit-rate metrics.",
+"How would you turn this into a cache shared by several servers?")])
 ]);

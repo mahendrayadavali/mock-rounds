@@ -157,5 +157,52 @@ Q("How do you handle personal data in LLM applications?",[
 "Know vendor terms: retention, training use, region::retention|training|region|vendor",
 "Protect logs and traces; honor deletion requests::log|trace|delet|access"],
 "I send the model the least data the task needs, and redact or pseudonymize identifiers when the task allows. I check the provider's retention, training-use and data-location terms. Logged prompts and traces often become the real exposure, so they are redacted and access-controlled, and deletion requests cover caches, indexes and logs.",
-"A user asks you to delete their data. Where could it still be hiding?")])
+"A user asks you to delete their data. Where could it still be hiding?")]),
+T("metrics",3,"LLM evaluation metrics",[
+Q("Explain BLEU, ROUGE, BERTScore, F1 and faithfulness. When is each useful?",[
+"BLEU: n-gram precision against references, built for translation::bleu|precision|translation",
+"ROUGE: n-gram recall or overlap, built for summarization::rouge|recall|summar",
+"BERTScore: embedding similarity, so it tolerates paraphrase::bertscore|embedding|paraphras|semantic",
+"F1 for classification or extraction; faithfulness checks claims against the source::f1|faithful|grounded|claim"],
+"BLEU measures n-gram precision against reference texts and comes from translation. ROUGE measures overlap with a recall focus and comes from summarization. BERTScore compares embeddings, so paraphrases score well. F1 balances precision and recall for classification and extraction. Faithfulness asks whether each claim in the answer is supported by the source, which matters most for RAG.",
+"Why are BLEU and ROUGE weak for judging chatbot answers?"),
+Q("How do you measure hallucination and accuracy for a RAG system in practice?",[
+"Faithfulness or groundedness: share of claims supported by retrieved context::faithful|grounded|supported",
+"Answer correctness against a labeled golden set::correct|golden|label|ground truth",
+"Retrieval metrics separately: recall at k, precision, MRR or nDCG::recall|precision|mrr|ndcg",
+"LLM judge calibrated with human review; track over time in CI and production::judge|human|calibrat|ci|production"],
+"I measure the two stages separately. For retrieval: recall at k and a ranking metric such as MRR. For generation: faithfulness, the share of claims supported by the retrieved context, and correctness against a golden set of answers. An LLM judge does the scoring at scale, calibrated against human review, and the scores are tracked in CI and on sampled production traffic.",
+"Faithfulness is high but users say answers are wrong. How is that possible?")]),
+
+T("ragopt",0,"Optimizing RAG pipelines",[
+Q("Your RAG pipeline works but is slow and mediocre. How do you optimize it?",[
+"Measure each stage first: retrieval quality, latency and cost per step::measure|stage|latency|trace",
+"Retrieval quality: better chunking, hybrid search, reranking, query rewriting::chunk|hybrid|rerank|rewrit",
+"Tune top-k and context size: enough to answer, not so much it adds noise::top-k|top k|context size|noise",
+"Speed and cost: caching, smaller models for sub-steps, parallel calls, streaming::cach|smaller|parallel|stream"],
+"I trace each stage to see where quality and time are lost. Quality usually improves most through retrieval: structure-aware chunking, hybrid search, a reranker and query rewriting. Then I tune how many chunks reach the model. For speed and cost I cache embeddings and frequent answers, use small models for rewriting, run steps in parallel and stream the response.",
+"How do you choose the value of k?"),
+Q("What is query rewriting, and when does it help retrieval?",[
+"User queries are short, vague or depend on chat history::vague|short|history|follow-up",
+"Rewrite into a standalone, specific query using the conversation::standalone|rewrit|specific",
+"Variants: multi-query expansion, decomposition, hypothetical answer (HyDE)::multi-query|expan|decompos|hyde",
+"Costs an extra model call; verify the gain with retrieval evals::extra|latency|cost|eval"],
+"Users write short or context-dependent questions, such as a follow-up that only makes sense with the chat history. Rewriting turns it into a standalone, specific query before search. Variants generate several phrasings, split a complex question into parts, or search with a hypothetical answer. Each adds a model call, so I keep it only where evaluations show better retrieval.",
+"A rewritten query drifts from what the user meant. How do you guard against that?")]),
+
+T("ranking",0,"Ranking and scoring",[
+Q("How are search results scored and ranked in a retrieval system?",[
+"Lexical scoring: BM25 uses term frequency, rarity and length normalization::bm25|term frequency|tf|idf",
+"Vector scoring: cosine similarity or dot product between embeddings::cosine|dot product|similarity",
+"Fusion of lists, for example reciprocal rank fusion::fusion|rrf|reciprocal",
+"Second-stage reranking with a cross-encoder or learned model plus business signals::rerank|cross-encoder|learn|recency|signal"],
+"Ranking usually has stages. Keyword retrieval scores with BM25, which rewards rare query terms appearing often in a short document. Vector retrieval scores by cosine similarity of embeddings. The two lists are merged, commonly by reciprocal rank fusion. A second stage reranks the top candidates with a stronger model and may add signals such as recency or authority.",
+"Why can you not simply add a BM25 score to a cosine score?"),
+Q("How do you evaluate ranking quality?",[
+"Recall at k: is the relevant item in the top k::recall",
+"Precision at k: how many of the top k are relevant::precision",
+"MRR: how high the first relevant result appears::mrr|reciprocal rank",
+"nDCG: graded relevance with position discount; needs labeled judgments::ndcg|graded|label|judgment"],
+"I choose metrics by what the consumer needs. Recall at k tells me whether the right passage reached the model at all. Precision at k shows how much noise came with it. MRR rewards putting the first relevant result near the top, and nDCG handles graded relevance with a position discount. All of them need labeled query and document pairs.",
+"Where do you get relevance labels for a new system?")])
 ]);

@@ -4,7 +4,7 @@ A free, static mock interview practice app for senior engineering roles.
 
 - 10 tracks: LLM system design, platform engineering, Kubernetes and AWS, AI DevOps, AI engineering, AIOps, Python, classic system design, forward deployed engineering, behavioral and leadership
 - A Mixed mode that draws from every track
-- 125 topics and 250 questions, each with a 2-minute timer, key points, a model answer, tips on how to improve your answer and a likely follow-up
+- 132 topics and 264 questions, each with a 2-minute timer, key points, a model answer, tips on how to improve your answer and a likely follow-up
 - Mock rounds of 5 to 20 questions and a 45-minute interview mode
 - Progress saved in your browser only (localStorage); nothing is sent to a server
 
