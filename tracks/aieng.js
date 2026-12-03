@@ -1,0 +1,161 @@
+TRACK("aieng","AI engineering",["Retrieval","Prompts and outputs","Agents","Quality and models"],[
+T("chunk",0,"Chunking and embeddings",[
+Q("How do you choose a chunking strategy for a RAG system?",[
+"Chunk by document structure (headings, paragraphs), not blind fixed size::structure|heading|paragraph|semantic",
+"Size is a trade-off: small chunks retrieve precisely, large ones keep context::size|small|large|precis",
+"Overlap, or attach parent and title context to each chunk::overlap|parent|title|context",
+"Tune with retrieval evals on real queries, per document type::eval|test|measure|document type"],
+"I start from the document's own structure, splitting on headings and paragraphs, because meaning follows structure. Chunk size trades retrieval precision against context, so I keep chunks small and attach the title or parent section, or use some overlap. Tables and code need their own handling. I pick final settings by measuring retrieval quality on real questions.",
+"How would you handle tables and scanned PDFs?"),
+Q("What is an embedding, and how do you choose an embedding model?",[
+"A vector that places similar meaning close together::vector|similar|meaning|semantic",
+"Choose by retrieval quality on your own data, not only public benchmarks::your own data|own data|benchmark|domain",
+"Consider dimensions, cost, latency, languages and maximum input length::dimension|cost|latency|language|length",
+"Changing the model means re-embedding everything; version the index::re-embed|reindex|re-index|version"],
+"An embedding turns text into a vector so that texts with similar meaning are close together. I shortlist models from benchmarks but decide by testing retrieval on our own queries and documents. Cost, latency, vector size, language coverage and input limits all matter. Because switching models requires re-embedding the corpus, I version the index.",
+"When is keyword search better than embeddings?")]),
+
+T("search",0,"Vector and hybrid search",[
+Q("How does vector search work at scale, and what are its limits?",[
+"Approximate nearest neighbor indexes such as HNSW or IVF::hnsw|ivf|approximate|ann",
+"Trade recall against latency and memory through index parameters::recall|latency|memory",
+"Metadata filtering for tenant and permissions::filter|metadata|permission|tenant",
+"Weak on exact terms, IDs and rare words::exact|keyword|id|rare"],
+"At scale you cannot compare a query with every vector, so indexes such as HNSW find approximate neighbors quickly, trading some recall for speed and memory. Real systems also filter by metadata, for example tenant and access rights. Vector search is weak on exact identifiers, codes and rare terms, which is why I rarely use it alone.",
+"Would you use a dedicated vector database or pgvector, and why?"),
+Q("What is hybrid search, and why add a reranker?",[
+"Combine keyword search (BM25) with vector search::bm25|keyword|combine|hybrid",
+"Merge the results, for example with reciprocal rank fusion::fusion|rrf|merge",
+"A cross-encoder reranker scores query and passage together for precision::rerank|cross-encoder|cross encoder",
+"Retrieve broadly, rerank to a few; costs latency::latency|top|broad|few"],
+"Hybrid search runs keyword and vector retrieval together and merges the lists, so exact terms and meaning are both covered. I retrieve a broad set, then a reranker scores each passage against the query and keeps the best few. That usually improves answer quality more than changing the generator, at the cost of some latency.",
+"How do you decide how many chunks to pass to the model?")]),
+
+T("ragfail",0,"RAG failure modes",[
+Q("Your RAG system gives wrong answers. How do you find out why?",[
+"Separate retrieval failure from generation failure::retrieval|generation|separate",
+"Check whether the right chunk was retrieved (recall at k)::recall|right chunk|retrieved",
+"If retrieved but ignored: prompt, context order, too much noise::ignored|prompt|order|noise",
+"Also check ingestion: parsing, stale or missing documents; use traces::ingest|pars|stale|missing|trace"],
+"I split the problem first. For failed questions I check whether the right passage was retrieved. If not, the issue is in ingestion, chunking or search. If it was retrieved and the answer is still wrong, the issue is in generation: the prompt, too much noisy context or conflicting passages. Traces of each step make this quick.",
+"The right document exists but is never retrieved. What do you try?"),
+Q("How do you reduce hallucination in a RAG application?",[
+"Instruct the model to answer only from the context and to say when it does not know::only from|do not know|don't know|abstain",
+"Improve retrieval quality; poor context causes invention::retrieval|context quality",
+"Require citations and verify them::citation|cite|verify|source",
+"Measure groundedness with evals; route low-confidence cases to a fallback::grounded|faithful|eval|fallback"],
+"Most hallucination in RAG starts with poor retrieval, so I fix that first. The prompt tells the model to use only the supplied context and to say when the answer is not there. Answers carry citations that can be checked. I measure groundedness on a test set and send low-confidence cases to a fallback such as a human.",
+"How do you check automatically that a citation supports the claim?")]),
+
+T("prompt",1,"Prompt design",[
+Q("What makes a production prompt reliable?",[
+"Clear role, task, context and constraints; specific over clever::clear|specific|task|constraint",
+"Examples (few-shot) for format and edge cases::example|few-shot|few shot",
+"Structure: delimiters or tags separating instructions from data::delimiter|tag|separat|structure",
+"Tested against an eval set and versioned; iterate on failures::eval|test|version|iterat"],
+"A reliable prompt states the task, the context and the constraints plainly, as you would brief a capable new colleague. Examples show the expected format and tricky cases. Instructions are kept apart from user data with clear delimiters. Then I treat it as code: versioned, tested against an evaluation set, and revised from real failures.",
+"A prompt works in testing but fails on real user inputs. Why?"),
+Q("When do you break one prompt into a chain of several calls?",[
+"When one task mixes distinct steps: extract, reason, format::step|distinct|extract|stage",
+"Each step is easier to test, debug and assign to a suitable model::test|debug|model",
+"Costs: more latency, more tokens, error propagation::latency|token|cost|propagat",
+"Parallelize independent steps; keep it single when it works::parallel|single|simple"],
+"I split a prompt when it asks for several different kinds of work and quality suffers. Separate steps can be tested and debugged individually, and simple steps can run on a cheaper model. The costs are latency, tokens and errors carried forward. Independent steps run in parallel, and if one prompt already works I leave it alone.",
+"How do you stop an error in step one from corrupting later steps?")]),
+
+T("struct",1,"Structured output and tool calling",[
+Q("How do you get reliable structured output from an LLM?",[
+"Use the provider's structured output or JSON schema mode::schema|structured output|json mode",
+"Validate every response in code (for example with pydantic)::valid|pydantic",
+"On failure, retry with the error or repair::retry|repair",
+"Keep schemas simple, with clear field descriptions::simple|description|flat"],
+"I use the model's structured output feature with a JSON schema where it exists, and still validate every response in code. When validation fails, I retry once with the error message. Simple schemas with clear field descriptions work better than deeply nested ones, and optional fields let the model express missing information without inventing it.",
+"The model returns valid JSON with wrong values. How do you catch that?"),
+Q("How does tool calling work, and what makes it go wrong?",[
+"The model emits a tool name and arguments; your code executes and returns the result::your code|execut|arguments|returns",
+"Tool descriptions and parameter schemas drive correct use::description|schema|parameter",
+"Failures: wrong tool, invented arguments, too many similar tools::wrong tool|invent|hallucinat|too many",
+"Validate arguments, return clear errors, limit the tool set::valid|error|limit|fewer"],
+"The model does not run anything. It outputs a tool name and arguments, the application executes the call and returns the result, and the model continues. Quality depends on tool names, descriptions and schemas. Problems are choosing the wrong tool, invented arguments and confusion among similar tools. I validate arguments, return actionable errors and keep the tool list short.",
+"You have 80 tools. How do you keep selection accurate?")]),
+
+T("agentpat",2,"Agent design",[
+Q("When do you need an agent instead of a fixed workflow?",[
+"Workflow: steps are known in advance; predictable and cheap::workflow|known|predictab|fixed",
+"Agent: the path depends on what it finds; open-ended tasks::open-ended|dynamic|depends|path",
+"Agents cost more, are slower and harder to test::cost|slow|test",
+"Start with the simplest design that works; add autonomy only where needed::simple|start|only where"],
+"If I can draw the steps beforehand, I build a workflow: fixed code calling the model at certain points. It is cheaper and testable. An agent, where the model decides the next step in a loop, earns its place only when the path depends on what is discovered along the way. I start simple and add autonomy where it pays off.",
+"Give an example of a task that looked like it needed an agent but did not."),
+Q("Describe the common agent patterns and their trade-offs.",[
+"Single agent loop with tools (reason, act, observe)::loop|react|observe|single",
+"Planner and executor: plan first, then carry out::plan",
+"Orchestrator with sub-agents for specialization or parallel work::orchestrat|sub-agent|subagent|multi",
+"Evaluator or reflection loop to check and improve output::evaluat|reflect|critic|review"],
+"The base pattern is one agent in a loop: decide, call a tool, read the result. A planner and executor split adds structure for long tasks. An orchestrator delegates to sub-agents with their own context, useful for parallel or specialized work. An evaluator loop reviews output before it is accepted. Each layer adds cost and coordination risk.",
+"What goes wrong when sub-agents hand work to each other?")]),
+
+T("agentmem",2,"Agent state and memory",[
+Q("How do you manage context for an agent on a long task?",[
+"The context window fills up; quality drops as it grows::fill|window|degrad|limit",
+"Compact: summarize old steps, keep decisions and open items::summar|compact",
+"Store state outside the context: files, notes, a database::external|file|note|database|store",
+"Retrieve on demand; isolate sub-tasks in sub-agents::retriev|sub-agent|subagent|isolat"],
+"A long task overflows the context window, and quality falls before the limit. I keep the context lean: old tool output is summarized, decisions and open items are kept, and bulky results go to files or a store the agent can read back. Sub-tasks with heavy reading run in sub-agents that return only a summary.",
+"What must never be lost when you summarize an agent's history?"),
+Q("How would you give an assistant memory across sessions?",[
+"Decide what is worth keeping: preferences, facts, decisions, not everything::preference|decision|what to|selective",
+"Storage: structured profile plus retrievable notes::profile|structured|vector|notes",
+"Retrieve only what is relevant to the current request::relevant|retriev",
+"User control and privacy: view, correct, delete; handle stale memories::privacy|delete|control|stale|correct"],
+"Memory is a product decision before a technical one. I keep durable things such as preferences, key facts and decisions in a small structured profile, with longer notes stored for retrieval. Only what is relevant to the current request is loaded. Users can see, correct and delete what is stored, and old entries are updated.",
+"How do you stop a wrong memory from corrupting future sessions?")]),
+
+T("evals",3,"Evaluation",[
+Q("How do you evaluate an LLM application?",[
+"Define success criteria and build a dataset from real cases::criteria|dataset|real",
+"Code-based checks where possible; LLM judges with rubrics for the rest::judge|rubric|code|assert",
+"Human review to calibrate the judges::human|calibrat",
+"Offline evals before release plus online monitoring and feedback::offline|online|monitor|feedback"],
+"I begin by writing down what good means for the use case and collecting real examples, including hard ones. Anything checkable by code is checked by code. Subjective qualities use an LLM judge with a rubric, calibrated against human ratings. The suite runs before each release, and in production I sample outputs and collect user feedback.",
+"Your eval score went up but users are less happy. What happened?"),
+Q("How do you evaluate an agent, as opposed to a single response?",[
+"Judge the outcome: was the task completed correctly::outcome|task complet|success|end state",
+"Also the trajectory: right tools, sensible steps, no harmful actions::trajector|tool|step",
+"Cost, time and number of steps per task::cost|time|steps",
+"Run in a sandbox with repeatable scenarios, several trials each::sandbox|scenario|repeat|trial"],
+"For an agent the main question is whether the task was done, so I check the end state in a sandbox. I also review the path: correct tools, no unsafe actions and no wasted loops. Cost, time and step count are tracked per task. Because runs vary, each scenario is repeated and I look at success rates.",
+"How do you build realistic test scenarios without touching production?")]),
+
+T("models",3,"Model choice and fine-tuning",[
+Q("How do you choose which model to use for a feature?",[
+"Start with a strong model to prove it works, then optimize::start|strong|then|prove",
+"Compare candidates on your own eval set::eval|own",
+"Balance quality, latency, cost and context size::latency|cost|context",
+"Also privacy, deployment and vendor constraints; keep it swappable::privacy|vendor|swap|abstraction|deploy"],
+"I prove the feature with the most capable model first, so that failures are about design and not model limits. Then I test smaller or cheaper models on the same evaluation set and pick the cheapest that meets the quality bar and latency target. Data and deployment constraints narrow the list, and the code keeps models swappable.",
+"A new model is released next month. How do you decide whether to switch?"),
+Q("When is fine-tuning worth it?",[
+"After prompting, examples and RAG have been tried::after|prompt|rag|first",
+"For consistent style, format or a narrow task; or a small model at lower cost::style|format|narrow|small model|cost",
+"Needs quality training data and evals::data|eval",
+"Ongoing cost: retraining for new base models, hosting; not for changing facts::retrain|maintain|hosting|facts"],
+"Fine-tuning comes late. I first try better prompts, examples and retrieval. It pays off when I need consistent behavior or format that prompting cannot hold, or when a small tuned model can replace a large one at volume. It needs good training data and evaluations, and it adds maintenance. It is a poor way to add changing facts.",
+"What is LoRA, and why is it popular?")]),
+
+T("safety",3,"Guardrails",[
+Q("What guardrails do you put around an LLM feature?",[
+"Input checks: prompt injection, off-topic, sensitive data::input|injection|pii|sensitive",
+"Output checks: harmful content, leaks, format, grounding::output|harmful|leak|grounding",
+"Limits on actions: least privilege, human confirmation::least privilege|confirm|human|permission",
+"Monitoring, red-teaming and a way to turn the feature off::monitor|red-team|red team|kill|off"],
+"I layer controls. Inputs are screened for injection attempts and sensitive data. Outputs are checked for harmful content, leaked data and format before they reach users. Whatever the model can do is limited by least-privilege tools and confirmation for risky actions. Monitoring and red-team testing show what gets through, and a switch can disable the feature.",
+"Guardrail checks add 800 ms. How do you reduce the impact?"),
+Q("How do you handle personal data in LLM applications?",[
+"Minimize: send only what the task needs::minimi|only what",
+"Redact or pseudonymize before the model call where possible::redact|pseudonym|mask|token",
+"Know vendor terms: retention, training use, region::retention|training|region|vendor",
+"Protect logs and traces; honor deletion requests::log|trace|delet|access"],
+"I send the model the least data the task needs, and redact or pseudonymize identifiers when the task allows. I check the provider's retention, training-use and data-location terms. Logged prompts and traces often become the real exposure, so they are redacted and access-controlled, and deletion requests cover caches, indexes and logs.",
+"A user asks you to delete their data. Where could it still be hiding?")])
+]);

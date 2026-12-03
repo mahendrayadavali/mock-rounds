@@ -83,6 +83,9 @@ textarea{width:100%;min-height:150px;resize:vertical;font:inherit;font-size:16px
 .sec{margin-top:14px}
 .ans{white-space:pre-wrap;color:var(--muted);font-size:15px}
 .model{font-size:16px;max-width:68ch;margin:0}
+.imp ul{margin:6px 0 0;padding-left:20px;max-width:68ch}
+.imp li{margin:4px 0}
+.imp p{margin:0}
 .aibox{white-space:pre-wrap;background:var(--accent-soft);border-radius:8px;padding:12px 14px;margin-top:10px;max-width:72ch}
 .row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
@@ -125,6 +128,8 @@ function TRACK(id,name,groups,topics){
 <script src="tracks/platform.js"></script>
 <script src="tracks/k8saws.js"></script>
 <script src="tracks/aidevops.js"></script>
+<script src="tracks/aieng.js"></script>
+<script src="tracks/aiops.js"></script>
 <script src="tracks/python.js"></script>
 <script src="tracks/sysdesign.js"></script>
 <script src="tracks/fde.js"></script>
@@ -287,6 +292,7 @@ function viewRun(){
     h+="</ul>";
     if(r.text.trim())h+="<div class=\"sec\"><div class=\"h3\">Your answer</div><div class=\"ans\">"+esc(r.text)+"</div></div>";
     h+="<div class=\"sec\"><div class=\"h3\">Model answer</div><p class=\"model\">"+esc(q.a)+"</p></div>"+
+      "<div class=\"sec imp\"><div class=\"h3\">How to improve this answer</div><div id=\"improve\">"+improveHtml()+"</div></div>"+
       "<div class=\"sec\"><div class=\"h3\">Likely follow-up</div><p style=\"margin:0\">"+esc(q.f)+"</p></div>";
     if(sampleFn){
       h+="<div class=\"sec\"><div class=\"h3\">AI feedback</div>";
@@ -297,8 +303,28 @@ function viewRun(){
       }else h+="<p class=\"muted\" style=\"margin:0\">Type your answer before checking and Claude can review it.</p>";
       h+="</div>";
     }
-    h+="<div class=\"actions\"><button class=\"btn primary\" data-act=\"next\">"+(r.i<r.queue.length-1?"Next question":"Finish")+"</button></div></div>";
+    h+="<div class=\"actions\"><button class=\"btn primary\" data-act=\"next\">"+(r.i<r.queue.length-1?"Next question":"Finish")+"</button><button class=\"btn\" data-act=\"retry\">Try this question again</button></div></div>";
   }
+  return h;
+}
+
+function improveHtml(){
+  var r=S.run,c=curQ(),q=c.q,txt=r.text.trim(),low=" "+txt.toLowerCase()+" ",words=txt?txt.split(/\s+/).length:0,tips=[],h="";
+  var missed=q.pts.filter(function(_,i){return !r.checks[i];});
+  if(missed.length){
+    h+="<p>Add the points you missed:</p><ul>"+missed.map(function(p){return "<li>"+esc(p.l)+"</li>";}).join("")+"</ul>";
+  }
+  if(!txt)tips.push("Type your main points next time. Writing them down shows gaps that speaking hides, and lets the app match them to the key points.");
+  else{
+    if(words<40)tips.push("Your notes are short ("+words+" words). A strong 2-minute answer makes about four distinct points, each with a reason.");
+    if(!/(trade|cost|risk|downside|however| but |depends|versus| vs )/.test(low))tips.push("Name one trade-off or risk. Senior interviewers listen for what your choice costs, not only what it gains.");
+    if(!/(\d|for example|for instance|e\.g\.| in my | when i | we had | at my )/.test(low))tips.push("Add one concrete example or number from your own work to make the answer credible.");
+    if(c.t.track==="behavioral"&&!/(result|outcome|led to|reduced|improved|increased|saved|learn)/.test(low))tips.push("Finish with the result and what you learned. Keep the order: situation, task, action, result.");
+  }
+  if(r.elapsed>TARGET+30)tips.push("You took "+fmt(r.elapsed)+". Give your conclusion in the first sentence and cut background to stay near 2:00.");
+  else if(r.elapsed<45&&missed.length)tips.push("You stopped at "+fmt(r.elapsed)+". Use the remaining time for failure modes, trade-offs or how you would measure success.");
+  if(!missed.length&&!tips.length)tips.push("You covered every key point. Now say it aloud in under two minutes without notes, then answer the follow-up question.");
+  if(tips.length)h+="<p"+(missed.length?" style=\"margin-top:10px\"":"")+">"+(missed.length?"Also:":"Suggestions:")+"</p><ul>"+tips.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ul>";
   return h;
 }
 
@@ -389,7 +415,7 @@ function aiFeedback(){
   var prompt="You are a senior interviewer for "+c.t.trackName+" roles, hiring at Staff engineer and Engineering Manager level. Review the candidate's answer to one interview question.\n\n"+
     "Question: "+c.q.q+"\n\nKey points a strong answer covers:\n"+c.q.pts.map(function(p){return "- "+p.l;}).join("\n")+
     "\n\nCandidate's answer (typed notes, may be brief):\n"+r.text+
-    "\n\nReply in plain text with no markdown, under 150 words, in exactly this shape:\nScore: N/10\nStrong: one or two sentences\nMissing: the most important gaps or mistakes\nSay it better: one sentence the candidate could use in the interview\nFollow-up: one follow-up question an interviewer would ask next\n\nBe direct and specific. Judge only what the candidate wrote.";
+    "\n\nReply in plain text with no markdown, under 180 words, in exactly this shape:\nScore: N/10\nStrong: one or two sentences\nMissing: the most important gaps or mistakes\nImprove: two specific changes that would raise the score\nSay it better: one sentence the candidate could use in the interview\nFollow-up: one follow-up question an interviewer would ask next\n\nBe direct and specific. Judge only what the candidate wrote.";
   function live(){return S.run===r&&r.i===idx&&r.phase==="review"&&!r.done;}
   var p;
   try{
@@ -417,6 +443,7 @@ document.addEventListener("click",function(e){
   else if(act==="skip"){S.run.res[S.run.i]={h:0,n:curQ().q.pts.length,skipped:true};nextQ();}
   else if(act==="next")nextQ();
   else if(act==="ai")aiFeedback();
+  else if(act==="retry"){var rr=S.run;rr.phase="answer";rr.t0=Date.now();rr.elapsed=0;rr.checks=[];rr.auto=[];rr.ai="";rr.aiErr="";rr.aiBusy=false;render();window.scrollTo(0,0);}
   else if(act==="quit"){stopTimer();S.run=null;render();}
   else if(act==="reset1"){S.resetArm=true;render();}
   else if(act==="resetno"){S.resetArm=false;render();}
@@ -432,6 +459,7 @@ document.addEventListener("change",function(e){
     recordScore();
     var c=curQ(),el=$("score");
     if(el)el.textContent=S.run.checks.filter(Boolean).length+" of "+c.q.pts.length+" key points covered";
+    var im=$("improve");if(im)im.innerHTML=improveHtml();
   }else if(ctl==="track"){
     S.track=t.value;try{localStorage.setItem(TKEY,S.track);}catch(err){}
     resetMockGroups();S.resetArm=false;render();
