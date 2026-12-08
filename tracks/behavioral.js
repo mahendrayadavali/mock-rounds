@@ -15,6 +15,50 @@ Q("Why are you leaving your current company, and why this role?",[
 "Talk about what you are moving toward: a larger scope, deeper work in an area, or closer contact with the product. Stay respectful about your current employer. Then give reasons specific to this company that show you researched it, and connect your experience to what they need now. Avoid a generic answer that would fit any company.",
 "What would make you stay at your current company?")]),
 
+T("screening",0,"Six questions every interviewer asks",[
+Q("Why this company?",[
+"Tests: did you do the homework?::homework|research",
+"Mention specific details about their products or recent news::product|news|recent",
+"Tie it to company values or mission that genuinely excite you::value|mission|excite",
+"Avoid generic praise::specific|genuine"],
+"This tests whether you did the homework. Mention specific details about their products, recent news, company values, or mission that genuinely excite you, rather than giving generic praise.",
+"What would you change about our product if you joined?"),
+Q("What is your biggest weakness?",[
+"Tests: are you self-aware?::self-aware|aware|honest",
+"Share a real, non-fatal flaw::real|genuine|flaw",
+"Avoid cliches like \"I work too hard\"::example|specific|real",
+"Immediately explain the concrete steps you are taking to improve it::step|improv|working on|now"],
+"This tests whether you are self-aware. Share a real, non-fatal flaw (avoid clich\u00e9s like \"I work too hard\") and immediately explain the concrete steps you are taking to improve it.",
+"Can you give an example where that weakness actually caused a problem?"),
+Q("Why should we hire you?",[
+"Tests: can you sell yourself?::sell|confiden|value",
+"Pick your top 2\u20133 skills or past achievements::skill|achiev|top|strength",
+"Connect them directly to the core problems the role needs to solve::problem|role|need|connect",
+"Back each with a result you can defend::result|impact|measur|number"],
+"This tests whether you can sell yourself. Connect your top 2\u20133 skills or past achievements directly to the core problems the role needs to solve.",
+"What would you deliver in your first 90 days?"),
+Q("What are your salary expectations?",[
+"Tests: will you undersell yourself?::undersell|confiden|worth",
+"Research the market rate for the role beforehand::market|research|benchmark|rate",
+"Give a confident, realistic range::range|realistic|confiden",
+"Base it on your experience and the value you bring::experience|value|bring"],
+"This tests whether you will undersell yourself. Research the market rate for the role beforehand and provide a confident, realistic salary range based on your experience and the value you bring.",
+"That is above our budget for this role. How flexible are you?"),
+Q("Tell me about a conflict.",[
+"Tests: are you the problem?::problem|self|ownership",
+"Focus on a professional disagreement, not a personal feud::professional|disagree|work",
+"Stay objective without blaming others::objective|fact|no blame|not blam",
+"Highlight how you collaborated to reach a resolution::collaborat|resolv|resolution|together"],
+"This tests whether you are the problem. Focus on a professional disagreement rather than a personal feud, stay objective without blaming others, and highlight how you collaborated to reach a resolution.",
+"Looking back, what would you do differently?"),
+Q("Why did you leave your last job?",[
+"Tests: will you talk about us like that next?::respect|positive",
+"Keep it positive and forward-looking::positive|forward|future",
+"Frame it around seeking new growth, challenges, or alignment::growth|challeng|align|opportunit",
+"Never badmouth a former boss or company::respect|grateful|no criticism|not negative"],
+"This tests whether you will talk about them like that next. Keep it positive and forward-looking: frame your departure around seeking new growth, challenges, or alignment, and never badmouth a former boss or company.",
+"What would your last manager say about you?")]),
+
 T("strength",0,"Strengths and failures",[
 Q("Tell me about a significant failure.",[
 "A real failure with real consequences, not a disguised success::real|consequence|actual",
